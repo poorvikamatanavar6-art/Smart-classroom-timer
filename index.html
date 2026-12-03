@@ -42,9 +42,49 @@
             <p id="notification">No alerts currently.</p>
         </section>
 
-    </main>
+   <!-- Classroom Management -->
+<section class="classroom-section">
 
-    <footer>
+    <h2>Classroom Management</h2>
+
+    <input
+        type="text"
+        id="classroomName"
+        placeholder="Enter Classroom Name">
+
+    <input
+        type="text"
+        id="teacherName"
+        placeholder="Enter Teacher Name">
+
+    <input
+        type="text"
+        id="subjectName"
+        placeholder="Enter Subject Name">
+
+    <button onclick="addNewClassroom()">
+        Add Classroom
+    </button>
+
+    <h3>Registered Classrooms</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Classroom</th>
+                <th>Teacher</th>
+                <th>Subject</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+
+        <tbody id="classroomTable">
+        </tbody>
+    </table>
+
+</section>
+</main>
+<footer>
         <p>Smart Classroom | Software-Based Project</p>
     </footer>
 
