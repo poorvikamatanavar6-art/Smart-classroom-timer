@@ -149,3 +149,87 @@ function resetTimer() {
 
 // Initial display
 updateTimerDisplay();
+
+// =====================================
+// MULTIPLE CLASSROOM MANAGEMENT
+// =====================================
+
+let classrooms = [];
+
+function addNewClassroom() {
+
+    const classroomInput = document.getElementById("classroomName");
+    const teacherInput = document.getElementById("teacherName");
+    const subjectInput = document.getElementById("subjectName");
+
+    if (!classroomInput || !teacherInput || !subjectInput) {
+        alert("Classroom input fields are not connected yet.");
+        return;
+    }
+
+    const classroom = classroomInput.value.trim();
+    const teacher = teacherInput.value.trim();
+    const subject = subjectInput.value.trim();
+
+    if (!classroom || !teacher || !subject) {
+        alert("Please enter all classroom details.");
+        return;
+    }
+
+    const alreadyExists = classrooms.some(c =>
+        c.classroom.toLowerCase() === classroom.toLowerCase()
+    );
+
+    if (alreadyExists) {
+        alert("This classroom is already registered.");
+        return;
+    }
+
+    classrooms.push({
+        classroom: classroom,
+        teacher: teacher,
+        subject: subject,
+        status: "Ready"
+    });
+
+    displayClassrooms();
+
+    classroomInput.value = "";
+    teacherInput.value = "";
+    subjectInput.value = "";
+
+    alert("Classroom registered successfully!");
+}
+
+// Display registered classrooms
+
+function displayClassrooms() {
+
+    const table = document.getElementById("classroomTable");
+
+    if (!table) {
+        alert("Classroom table not found.");
+        return;
+    }
+
+    table.innerHTML = "";
+
+    classrooms.forEach(c => {
+
+        const row = document.createElement("tr");
+
+        [c.classroom, c.teacher, c.subject, c.status]
+        .forEach(value => {
+
+            const cell = document.createElement("td");
+
+            cell.textContent = value;
+
+            row.appendChild(cell);
+
+        });
+
+        table.appendChild(row);
+
+    });
+}
