@@ -384,3 +384,4 @@ displayClassrooms();
 
 // UPDATE EVERY SECOND
 setInterval(displayClassrooms, 1000);
+typeof mqtt
