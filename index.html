@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Classroom Management System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>Smart Classroom Management System</h1>
+        <p>Automated Period Timer and Alert System</p>
+    </header>
+
+    <main class="dashboard">
+
+        <section class="clock-card">
+            <h2>Current Time</h2>
+            <div id="currentClock">00:00:00</div>
+        </section>
+
+        <section class="timer-card">
+            <h2>Time Remaining</h2>
+            <div id="timer">15:00</div>
+            <p id="status">Ready to Start</p>
+
+            <button onclick="startTimer()">Start Period</button>
+            <button onclick="pauseTimer()">Pause</button>
+            <button onclick="resetTimer()">Reset</button>
+        </section>
+
+        <section class="class-card">
+            <h2>Class Information</h2>
+            <p>Current Subject: <span id="subject">Not Started</span></p>
+            <p>Next Subject: <span id="nextSubject">Not Set</span></p>
+        </section>
+
+        <section class="alert-card">
+            <h2>Notification Centre</h2>
+            <p id="notification">No alerts currently.</p>
+        </section>
+
+    </main>
+
+    <footer>
+        <p>Smart Classroom | Software-Based Project</p>
+    </footer>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
