@@ -1,54 +1,143 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Classroom Management System</title>
+    <title>Smart Classroom Management</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-    <header>
-        <h1>Smart Classroom Management System</h1>
-        <p>Automated Period Timer and Alert System</p>
-    </header>
+<div class="dashboard">
 
-    <main class="dashboard">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <h2>SmartClass</h2>
+        <p class="tagline">Management System</p>
 
-        <section class="clock-card">
-            <h2>Current Time</h2>
-            <div id="currentClock">00:00:00</div>
+        <nav>
+            <a href="#" class="active">Dashboard</a>
+            <a href="#">Classrooms</a>
+            <a href="#">Timetable</a>
+            <a href="#">Faculty</a>
+            <a href="#">Alerts</a>
+            <a href="#">Settings</a>
+        </nav>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- HEADER -->
+        <header class="topbar">
+            <div>
+                <h1>Principal Dashboard</h1>
+                <p>Smart Classroom Period Management System</p>
+            </div>
+
+            <div class="admin">
+                Administrator
+            </div>
+        </header>
+
+        <!-- STATISTICS -->
+        
+<!-- AUTOMATIC STATISTICS -->
+<section class="stats">
+
+    <div class="stat-card">
+        <h3>Total Classrooms</h3>
+        <h2 id="totalRooms">10</h2>
+    </div>
+
+    <div class="stat-card">
+        <h3>Active Classes</h3>
+        <h2 id="activeClasses">0</h2>
+    </div>
+
+    <div class="stat-card">
+        <h3>Available Rooms</h3>
+        <h2 id="availableRooms">10</h2>
+    </div>
+
+    <div class="stat-card">
+        <h3>Upcoming Alerts</h3>
+        <h2 id="upcomingAlerts">0</h2>
+    </div>
+
+</section>
+
+        <!-- CLASSROOM OVERVIEW -->
+        <section class="classroom-section">
+
+            <h2>Classroom Overview</h2>
+            <p>Monitor all classroom activities from one place.</p>
+
+            <div id="classroom-container" class="classroom-grid">
+            </div>
+
         </section>
 
-        <section class="timer-card">
-            <h2>Time Remaining</h2>
-            <div id="timer">15:00</div>
-            <p id="status">Ready to Start</p>
+        <!-- CLASSROOM ALERTS -->
+        <section class="alerts-section">
 
-            <button onclick="startTimer()">Start Period</button>
-            <button onclick="pauseTimer()">Pause</button>
-            <button onclick="resetTimer()">Reset</button>
+            <h2>Classroom Alerts</h2>
+
+            <div id="alert-container">
+                <p>No alerts yet.</p>
+            </div>
+
+            <button onclick="testAlert()">
+                Test Alert Sound
+            </button>
+
         </section>
 
-        <section class="class-card">
-            <h2>Class Information</h2>
-            <p>Current Subject: <span id="subject">Not Started</span></p>
-            <p>Next Subject: <span id="nextSubject">Not Set</span></p>
-        </section>
+        <!-- TIMETABLE MANAGEMENT -->
+        <section class="timetable-section">
 
-        <section class="alert-card">
-            <h2>Notification Centre</h2>
-            <p id="notification">No alerts currently.</p>
+            <h2>Classroom Timetable Management</h2>
+            <p>Assign subjects, faculty and period timings.</p>
+
+            <div class="timetable-form">
+
+                <select id="roomSelect">
+                    <option value="">Select Classroom</option>
+                </select>
+
+                <input
+                    type="text"
+                    id="subjectInput"
+                    placeholder="Enter Subject"
+                >
+
+                <input
+                    type="text"
+                    id="facultyInput"
+                    placeholder="Enter Faculty Name"
+                >
+
+                <input type="time" id="startTime">
+
+                <input type="time" id="endTime">
+
+                <button onclick="assignTimetable()">
+                    Assign Timetable
+                </button>
+
+            </div>
+
         </section>
 
     </main>
 
-    <footer>
-        <p>Smart Classroom | Software-Based Project</p>
-    </footer>
+</div>
 
-    <script src="script.js"></script>
+<!-- JAVASCRIPT -->
+<script src="script.js"></script>
 
 </body>
 </html>
+

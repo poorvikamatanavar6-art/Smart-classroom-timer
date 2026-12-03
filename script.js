@@ -1,151 +1,386 @@
 
-let totalTime = 15;
-let remainingTime = totalTime;
-let timerInterval = null;
-let isRunning = false;
+ // ==========================================
+ // SMART CLASSROOM AUTOMATIC MANAGEMENT
+ // 15-SECOND DEMO VERSION
+ // ==========================================
 
-let warning10Shown = false;
-let warning2Shown = false;
+// DEMO SETTINGS
+const PERIOD_DURATION = 20;
+const TOTAL_PERIODS = 5;
 
-const subjects = [
-    "Control Systems",
-    "Microcontrollers",
-    "Digital Electronics",
-    "Communication Systems",
-    "Signal Processing"
+// SAMPLE SUBJECTS FOR 10 CLASSROOMS
+const subjectsByRoom = [
+    ["Mathematics", "Digital Electronics", "Signals & Systems", "Microcontrollers", "Communication Systems"],
+    ["Python Programming", "Mathematics", "Analog Electronics", "Computer Networks", "VLSI Design"],
+    ["Control Systems", "Microprocessors", "Mathematics", "Digital Electronics", "Embedded Systems"],
+    ["Communication Systems", "Signals & Systems", "Python Programming", "Mathematics", "Analog Electronics"],
+    ["VLSI Design", "Control Systems", "Microcontrollers", "Computer Networks", "Mathematics"],
+    ["Analog Electronics", "Embedded Systems", "Digital Electronics", "Signals & Systems", "Python Programming"],
+    ["Computer Networks", "VLSI Design", "Mathematics", "Control Systems", "Microprocessors"],
+    ["Microcontrollers", "Communication Systems", "Embedded Systems", "Analog Electronics", "Digital Electronics"],
+    ["Signals & Systems", "Python Programming", "Computer Networks", "VLSI Design", "Control Systems"],
+    ["Microprocessors", "Mathematics", "Communication Systems", "Embedded Systems", "Microcontrollers"]
 ];
 
-let currentSubjectIndex = 0;
+// SAMPLE FACULTY NAMES
+const facultyNames = [
+    "Dr. Anil Kumar",
+    "Prof. Meera Rao",
+    "Dr. Rajesh Patil",
+    "Prof. Kavya Shetty",
+    "Dr. Suresh Naik",
+    "Prof. Divya Kulkarni",
+    "Dr. Manjunath Hegde",
+    "Prof. Priya Sharma",
+    "Dr. Arjun Rao",
+    "Prof. Sneha Patil"
+];
 
-// Display countdown
-function updateTimerDisplay() {
-    let minutes = Math.floor(remainingTime / 60);
-    let seconds = remainingTime % 60;
+// DEMO START TIME
+const demoStartTime = Date.now();
 
-    document.getElementById("timer").textContent =
-        String(minutes).padStart(2, "0") + ":" +
-        String(seconds).padStart(2, "0");
+// CREATE PERIODS AUTOMATICALLY
+const periods = [];
+
+for (let i = 0; i < TOTAL_PERIODS; i++) {
+    periods.push({
+        number: i + 1,
+        startSeconds: i * PERIOD_DURATION,
+        endSeconds: (i + 1) * PERIOD_DURATION
+    });
 }
 
-// Current digital clock
-function updateClock() {
-    document.getElementById("currentClock").textContent =
-        new Date().toLocaleTimeString();
+// CREATE 10 CLASSROOMS
+const classrooms = [];
+
+for (let i = 0; i < 10; i++) {
+
+    const timetable = periods.map((period, j) => ({
+        ...period,
+        subject: subjectsByRoom[i][j],
+        faculty: facultyNames[(i + j) % facultyNames.length]
+    }));
+
+    classrooms.push({
+        id: i + 1,
+        name: `Classroom ${101 + i}`,
+        timetable
+    });
 }
 
-setInterval(updateClock, 1000);
-updateClock();
+// ALERT TRACKING
+const classroomAlertStatus = {};
 
-// Update subject information
-function updateSubjects() {
-    document.getElementById("subject").textContent =
-        subjects[currentSubjectIndex];
+// FORMAT COUNTDOWN
+function formatCountdown(seconds) {
 
-    document.getElementById("nextSubject").textContent =
-        subjects[(currentSubjectIndex + 1) % subjects.length];
+    seconds = Math.max(0, Math.floor(seconds));
+
+    const hours = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+
+    return (
+        String(hours).padStart(2, "0") + ":" +
+        String(mins).padStart(2, "0") + ":" +
+        String(secs).padStart(2, "0")
+    );
 }
 
-updateSubjects();
+// FORMAT DEMO CLOCK TIME
+function formatDemoTime(offsetSeconds) {
 
-// Sound notification
-function playAlert() {
-    const AudioContext =
-        window.AudioContext || window.webkitAudioContext;
+    const date = new Date(
+        demoStartTime + offsetSeconds * 1000
+    );
 
-    if (!AudioContext) return;
-
-    const audio = new AudioContext();
-    const oscillator = audio.createOscillator();
-    const gain = audio.createGain();
-
-    oscillator.connect(gain);
-    gain.connect(audio.destination);
-
-    oscillator.frequency.value = 800;
-    gain.gain.value = 0.2;
-
-    oscillator.start();
-
-    oscillator.stop(audio.currentTime + 0.5);
-
-    oscillator.onended = () => audio.close();
+    return date.toLocaleTimeString("en-IN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+    });
 }
 
-// Display notification
-function showNotification(message) {
-    document.getElementById("notification").textContent = message;
-    playAlert();
+// ADD CLASSROOM ALERT
+function addClassroomAlert(room, message, type, alertKey) {
+
+    const alertContainer =
+        document.getElementById("alert-container");
+
+    if (!alertContainer) return;
+
+    if (classroomAlertStatus[alertKey]) return;
+
+    classroomAlertStatus[alertKey] = true;
+
+    const oldMessage = alertContainer.querySelector("p");
+
+    if (oldMessage) {
+        oldMessage.remove();
+    }
+
+    const alertItem = document.createElement("div");
+
+    alertItem.className = `alert-item ${type}`;
+    alertItem.textContent = `${room.name}: ${message}`;
+
+    alertContainer.prepend(alertItem);
+
+    // PLAY ALERT SOUND
+    const audio = new Audio(
+        "https://actions.google.com/sounds/v1/alarms/beep_short.ogg"
+    );
+
+    audio.play().catch(error => {
+        console.log("Sound playback blocked:", error);
+    });
 }
 
-// Start timer
-function startTimer() {
-    if (isRunning || remainingTime <= 0) return;
+// FIND CURRENT OR NEXT PERIOD
+function getRoomState(room, elapsedSeconds) {
 
-    isRunning = true;
+    for (let i = 0; i < room.timetable.length; i++) {
 
-    document.getElementById("status").textContent = "Class Running";
+        const period = room.timetable[i];
 
-    timerInterval = setInterval(() => {
+        // ONGOING PERIOD
+        if (
+            elapsedSeconds >= period.startSeconds &&
+            elapsedSeconds < period.endSeconds
+        ) {
 
-        remainingTime--;
-        updateTimerDisplay();
-
-        if (remainingTime === 10 && !warning10Shown) {
-            warning10Shown = true;
-            showNotification("Alert! 10 minutes remaining.");
+            return {
+                period,
+                status: "Ongoing",
+                remainingSeconds:
+                    period.endSeconds - elapsedSeconds,
+                active: true
+            };
         }
 
-        if (remainingTime === 2 && !warning2Shown) {
-            warning2Shown = true;
-            showNotification("Alert! Only 2 minutes remaining.");
+        // UPCOMING PERIOD
+        if (elapsedSeconds < period.startSeconds) {
+
+            return {
+                period,
+                status: "Scheduled",
+                remainingSeconds:
+                    period.startSeconds - elapsedSeconds,
+                active: false
+            };
+        }
+    }
+
+    // ALL PERIODS COMPLETED
+    return {
+        period: room.timetable[room.timetable.length - 1],
+        status: "Completed",
+        remainingSeconds: 0,
+        active: false
+    };
+}
+
+// DISPLAY ALL CLASSROOMS
+function displayClassrooms() {
+
+    const container =
+        document.getElementById("classroom-container");
+
+    if (!container) {
+        console.error("Classroom container not found!");
+        return;
+    }
+
+    container.innerHTML = "";
+
+    const elapsedSeconds =
+        (Date.now() - demoStartTime) / 1000;
+
+    let activeCount = 0;
+    let upcomingAlertCount = 0;
+
+    classrooms.forEach(room => {
+
+        const state = getRoomState(room, elapsedSeconds);
+        const period = state.period;
+
+        const remaining = formatCountdown(
+            state.remainingSeconds
+        );
+
+        if (state.active) {
+            activeCount++;
         }
 
-        if (remainingTime <= 0) {
-            clearInterval(timerInterval);
-            timerInterval = null;
-            isRunning = false;
-
-            document.getElementById("status").textContent =
-                "Period Completed";
-
-            showNotification("Period Completed! Please change the class.");
-
-            currentSubjectIndex =
-                (currentSubjectIndex + 1) % subjects.length;
-
-            updateSubjects();
+        // UPCOMING ALERT COUNT
+        if (
+            state.active &&
+            state.remainingSeconds > 2 &&
+            state.remainingSeconds <= 10
+        ) {
+            upcomingAlertCount++;
         }
 
-    }, 1000);
+        // CHECK EACH PERIOD FOR AUTOMATIC ALERTS
+        room.timetable.forEach(p => {
+
+            const timeLeft =
+                p.endSeconds - elapsedSeconds;
+
+            // 10-SECOND WARNING
+            if (
+                timeLeft <= 10 &&
+                timeLeft > 2
+            ) {
+                addClassroomAlert(
+                    room,
+                    `Period ${p.number} ends in 10 seconds!`,
+                    "warning",
+                    `${room.id}-${p.number}-10sec`
+                );
+            }
+
+            // 2-SECOND WARNING
+            if (
+                timeLeft <= 2 &&
+                timeLeft > 0
+            ) {
+                addClassroomAlert(
+                    room,
+                    `Period ${p.number} ends in 2 seconds!`,
+                    "danger",
+                    `${room.id}-${p.number}-2sec`
+                );
+            }
+
+            // CLASS ENDED ALERT
+            if (timeLeft <= 0) {
+                addClassroomAlert(
+                    room,
+                    `Period ${p.number} has ended!`,
+                    "success",
+                    `${room.id}-${p.number}-ended`
+                );
+            }
+        });
+
+        // DISPLAY CLASSROOM CARD
+        const card = document.createElement("div");
+
+        card.className = "classroom-card";
+
+        card.innerHTML = `
+            <div class="room-header">
+                <h3>${room.name}</h3>
+                <span class="status">${state.status}</span>
+            </div>
+
+            <div class="room-details">
+
+                <p><strong>Subject:</strong>
+                    ${period.subject}
+                </p>
+
+                <p><strong>Faculty:</strong>
+                    ${period.faculty}
+                </p>
+
+                <p><strong>Period:</strong>
+                    ${period.number}
+                </p>
+
+                <p><strong>Start:</strong>
+                    ${formatDemoTime(period.startSeconds)}
+                </p>
+
+                <p><strong>End:</strong>
+                    ${formatDemoTime(period.endSeconds)}
+                </p>
+
+                <p><strong>Remaining:</strong>
+                    <span class="countdown">${remaining}</span>
+                </p>
+
+            </div>
+
+            <button onclick="viewClassroom(${room.id})">
+                View Classroom
+            </button>
+        `;
+
+        container.appendChild(card);
+    });
+
+    // UPDATE DASHBOARD STATISTICS
+    const totalRooms = document.getElementById("totalRooms");
+    const activeClasses = document.getElementById("activeClasses");
+    const availableRooms = document.getElementById("availableRooms");
+    const upcomingAlerts = document.getElementById("upcomingAlerts");
+
+    if (totalRooms) {
+        totalRooms.textContent = classrooms.length;
+    }
+
+    if (activeClasses) {
+        activeClasses.textContent = activeCount;
+    }
+
+    if (availableRooms) {
+        availableRooms.textContent =
+            classrooms.length - activeCount;
+    }
+
+    if (upcomingAlerts) {
+        upcomingAlerts.textContent = upcomingAlertCount;
+    }
 }
 
-// Pause timer
-function pauseTimer() {
-    clearInterval(timerInterval);
-    timerInterval = null;
-    isRunning = false;
+// VIEW CLASSROOM DETAILS
+function viewClassroom(id) {
 
-    document.getElementById("status").textContent = "Class Paused";
+    const room = classrooms.find(r => r.id === id);
+
+    if (!room) return;
+
+    const elapsedSeconds =
+        (Date.now() - demoStartTime) / 1000;
+
+    const state = getRoomState(room, elapsedSeconds);
+    const period = state.period;
+
+    alert(
+        "Classroom: " + room.name +
+        "\nSubject: " + period.subject +
+        "\nFaculty: " + period.faculty +
+        "\nPeriod: " + period.number +
+        "\nStatus: " + state.status +
+        "\nStart: " + formatDemoTime(period.startSeconds) +
+        "\nEnd: " + formatDemoTime(period.endSeconds) +
+        "\nRemaining: " + formatCountdown(state.remainingSeconds)
+    );
 }
 
-// Reset timer
-function resetTimer() {
-    clearInterval(timerInterval);
-    timerInterval = null;
-    isRunning = false;
+// TEST ALERT BUTTON
+function testAlert() {
 
-    remainingTime = totalTime;
-    warning10Shown = false;
-    warning2Shown = false;
+    const room = classrooms[0];
 
-    updateTimerDisplay();
-
-    document.getElementById("status").textContent =
-        "Ready to Start";
-
-    document.getElementById("notification").textContent =
-        "Timer reset successfully.";
+    addClassroomAlert(
+        room,
+        "TEST ALERT - System working!",
+        "warning",
+        "test-" + Date.now()
+    );
 }
 
-// Initial display
-updateTimerDisplay();
+// AUTOMATIC TIMETABLE
+function assignTimetable() {
+    alert("The timetable is managed automatically by the system.");
+}
+
+// INITIALIZE SYSTEM
+displayClassrooms();
+
+// UPDATE EVERY SECOND
+setInterval(displayClassrooms, 1000);
