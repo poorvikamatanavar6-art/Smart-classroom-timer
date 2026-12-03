@@ -384,3 +384,43 @@ displayClassrooms();
 
 // UPDATE EVERY SECOND
 setInterval(displayClassrooms, 1000);
+// ======================================
+// MQTT CONNECTION - PRINCIPAL DASHBOARD
+// ======================================
+
+const mqttBroker = "wss://broker.hivemq.com:8884/mqtt";
+
+const classroomTopic = "smartclassroom/demo/classroom1";
+
+const mqttClient = mqtt.connect(mqttBroker);
+
+mqttClient.on("connect", function () {
+    console.log("Principal Dashboard connected to MQTT!");
+
+    mqttClient.subscribe(classroomTopic, function (err) {
+        if (!err) {
+            console.log("Subscribed to Classroom 1");
+        }
+    });
+});
+
+mqttClient.on("message", function (topic, message) {
+    try {
+        const data = JSON.parse(message.toString());
+
+        console.log("LIVE CLASSROOM DATA:", data);
+
+        console.log("Classroom:", data.classroom);
+        console.log("Current Class:", data.currentClass);
+        console.log("Next Class:", data.nextClass);
+        console.log("Status:", data.status);
+        console.log("Remaining Time:", data.remainingSeconds);
+
+    } catch (error) {
+        console.error("MQTT data error:", error);
+    }
+});
+
+mqttClient.on("error", function (error) {
+    console.error("MQTT connection error:", error);
+});
