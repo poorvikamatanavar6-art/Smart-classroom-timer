@@ -4,141 +4,298 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Classroom Management</title>
-    <link rel="stylesheet" href="style.css">
+    <title>Smart Classroom Management System</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        .header {
+            background: #172554;
+            color: white;
+            padding: 22px 30px;
+        }
+
+        .header h1 {
+            font-size: 25px;
+        }
+
+        .header p {
+            margin-top: 6px;
+            color: #cbd5e1;
+        }
+
+        .main {
+            padding: 25px;
+        }
+
+        .section-title {
+            margin: 25px 0 15px;
+            font-size: 21px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+        }
+
+        .stat-card h3 {
+            font-size: 14px;
+            color: #64748b;
+            margin-bottom: 12px;
+        }
+
+        .stat-card h2 {
+            font-size: 30px;
+            color: #1d4ed8;
+        }
+
+        .classroom-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        .classroom-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+            border-left: 5px solid #2563eb;
+            min-width: 0;
+        }
+
+        .classroom-card h3 {
+            margin-bottom: 15px;
+            color: #172554;
+            font-size: 19px;
+        }
+
+        .classroom-card p {
+            margin: 10px 0;
+            font-size: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        .classroom-card hr {
+            margin: 15px 0;
+            border: 0;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .classroom-card h4 {
+            color: #1d4ed8;
+            margin-bottom: 10px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .active {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .break {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .completed {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .waiting {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .alerts-section {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            margin-top: 20px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+        }
+
+        .alert {
+            padding: 13px;
+            margin: 10px 0;
+            border-radius: 7px;
+            font-size: 14px;
+        }
+
+        .alert.success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .alert.info {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .alert.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 11px 18px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 12px;
+        }
+
+        .button:hover {
+            background: #1d4ed8;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        @media (max-width: 900px) {
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .classroom-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .main {
+                padding: 15px;
+            }
+
+            .stats {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+
+            .classroom-container {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 20px;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
-<div class="dashboard">
+    <!-- HEADER -->
+    <header class="header">
+        <h1>Smart Classroom Management System</h1>
+        <p>Principal Dashboard | Automatic Period Management</p>
+    </header>
 
-    <!-- SIDEBAR -->
-    <aside class="sidebar">
-        <h2>SmartClass</h2>
-        <p class="tagline">Management System</p>
+    <main class="main">
 
-        <nav>
-            <a href="#" class="active">Dashboard</a>
-            <a href="#">Classrooms</a>
-            <a href="#">Timetable</a>
-            <a href="#">Faculty</a>
-            <a href="#">Alerts</a>
-            <a href="#">Settings</a>
-        </nav>
-    </aside>
+        <!-- DASHBOARD STATISTICS -->
+        <h2 class="section-title">Dashboard Overview</h2>
 
-    <!-- MAIN CONTENT -->
-    <main class="main-content">
+        <section class="stats">
 
-        <!-- HEADER -->
-        <header class="topbar">
-            <div>
-                <h1>Principal Dashboard</h1>
-                <p>Smart Classroom Period Management System</p>
+            <div class="stat-card">
+                <h3>Total Classrooms</h3>
+                <h2 id="totalRooms">10</h2>
             </div>
 
-            <div class="admin">
-                Administrator
+            <div class="stat-card">
+                <h3>Active Classes</h3>
+                <h2 id="activeClasses">0</h2>
             </div>
-        </header>
 
-        <!-- STATISTICS -->
-        
-<!-- AUTOMATIC STATISTICS -->
-<section class="stats">
+            <div class="stat-card">
+                <h3>Available Rooms</h3>
+                <h2 id="availableRooms">10</h2>
+            </div>
 
-    <div class="stat-card">
-        <h3>Total Classrooms</h3>
-        <h2 id="totalRooms">10</h2>
-    </div>
-
-    <div class="stat-card">
-        <h3>Active Classes</h3>
-        <h2 id="activeClasses">0</h2>
-    </div>
-
-    <div class="stat-card">
-        <h3>Available Rooms</h3>
-        <h2 id="availableRooms">10</h2>
-    </div>
-
-    <div class="stat-card">
-        <h3>Upcoming Alerts</h3>
-        <h2 id="upcomingAlerts">0</h2>
-    </div>
-
-</section>
-
-        <!-- CLASSROOM OVERVIEW -->
-        <section class="classroom-section">
-
-            <h2>Classroom Overview</h2>
-            <p>Monitor all classroom activities from one place.</p>
-
-            <div id="classroom-container" class="classroom-grid">
+            <div class="stat-card">
+                <h3>Upcoming Classes</h3>
+                <h2 id="upcomingAlerts">0</h2>
             </div>
 
         </section>
 
-        <!-- CLASSROOM ALERTS -->
+        <!-- CLASSROOM DETAILS -->
+        <h2 class="section-title">Classroom Monitoring</h2>
+
+        <section
+            id="classroom-container"
+            class="classroom-container">
+
+            <!-- Classroom cards are generated automatically by JavaScript -->
+
+        </section>
+
+        <!-- ALERT SECTION -->
         <section class="alerts-section">
 
-            <h2>Classroom Alerts</h2>
+            <h2>Notifications and Alerts</h2>
 
-            <div id="alert-container">
-                <p>No alerts yet.</p>
-            </div>
+            <p style="margin-top:8px;color:#64748b;">
+                Monitor classroom updates and period notifications.
+            </p>
 
-            <button onclick="testAlert()">
-                Test Alert Sound
+            <button class="button" onclick="testAlert()">
+                Test Notification
             </button>
 
-        </section>
-
-        <!-- TIMETABLE MANAGEMENT -->
-        <section class="timetable-section">
-
-            <h2>Classroom Timetable Management</h2>
-            <p>Assign subjects, faculty and period timings.</p>
-
-            <div class="timetable-form">
-
-                <select id="roomSelect">
-                    <option value="">Select Classroom</option>
-                </select>
-
-                <input
-                    type="text"
-                    id="subjectInput"
-                    placeholder="Enter Subject"
-                >
-
-                <input
-                    type="text"
-                    id="facultyInput"
-                    placeholder="Enter Faculty Name"
-                >
-
-                <input type="time" id="startTime">
-
-                <input type="time" id="endTime">
-
-                <button onclick="assignTimetable()">
-                    Assign Timetable
-                </button>
-
+            <div id="alert-container">
+                <!-- Alerts appear automatically -->
             </div>
 
         </section>
- </main>
-</div>
 
-<!-- MQTT LIBRARY -->
-<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+    </main>
 
-<!-- YOUR JAVASCRIPT -->
-<script src="script.js"></script>
+    <footer class="footer">
+        Smart Classroom Period Management System
+    </footer>
+
+    <!-- MQTT LIBRARY -->
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+    <!-- DASHBOARD JAVASCRIPT -->
+    <script src="script.js"></script>
 
 </body>
 </html>
+
     
