@@ -128,17 +128,17 @@ mqttClient.on("message", function (topic, message) {
 
     try {
         const data = JSON.parse(message.toString());
+     
+// Find classroom number from MQTT topic
+const match = topic.match(/classroom\/(\d+)/);
 
-        // Find classroom number from MQTT topic
-       
-        if (!match) return;
-        const match = topic.match(/classroom\/(\d+)$/);
-        const roomNumber = Number(match[1]);
+if (!match) return;
 
-        if (roomNumber < 1 || roomNumber > TOTAL_ROOMS) {
-            return;
-        }
+const roomNumber = Number(match[1]);
 
+if (roomNumber < 1 || roomNumber > TOTAL_ROOMS) {
+    return;
+}
         // Save latest classroom information
         classroomData[roomNumber] = {
             ...data,
