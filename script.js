@@ -21,7 +21,30 @@ const mqttClient = mqtt.connect(mqttBroker, {
     clientId: "principal-dashboard-" +
         Math.random().toString(16).slice(2, 10)
 });
+// MQTT CONNECTION STATUS
+mqttClient.on("connect", () => {
+    console.log("MQTT Connected Successfully");
 
+    mqttClient.subscribe(classroomTopic, (err) => {
+        if (err) {
+            console.error("MQTT Subscription Error:", err);
+        } else {
+            console.log("Subscribed to:", classroomTopic);
+        }
+    });
+});
+
+mqttClient.on("error", (error) => {
+    console.error("MQTT Error:", error);
+});
+
+mqttClient.on("reconnect", () => {
+    console.log("MQTT Reconnecting...");
+});
+
+mqttClient.on("offline", () => {
+    console.log("MQTT Offline");
+});
 // HTML safety
 function safeText(value) {
     return String(value ?? "")
@@ -107,7 +130,7 @@ mqttClient.on("message", function (topic, message) {
         const data = JSON.parse(message.toString());
 
         // Find classroom number from MQTT topic
-        const match = topic.match(/classroom(\d+)$/);
+       const match = topic.match(/\/classroom\/(\d+)$/);
 
         if (!match) return;
 
