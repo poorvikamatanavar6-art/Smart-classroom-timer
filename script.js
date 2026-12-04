@@ -3,68 +3,48 @@ const TOTAL_ROOMS = 10;
 
 const BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";
 const STATUS_TOPIC = "smartclassroom/demo/classroom/+";
-const COMMAND_TOPIC = "smartclassroom/demo/command/";
 
-let mqttClient = null;
-let classroomData = {};
-let previousStatus = {};
-let receivedAt = {};
+let mqttClient;
+const classroomData = {};
+const receivedAt = {};
+const previousClass = {};
 
-function safeText(value) {
-    return String(value ?? "").replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    })[char]);
-}
-
-// Create classroom cards
 function createClassroomCards() {
     const container = document.getElementById("classroom-container");
     if (!container) return;
 
     container.innerHTML = "";
 
-    for (let i = 1; i <= TOTAL_ROOMS; i++) {
-        container.innerHTML += `
-            <div class="classroom-card" id="room-${i}">
-                <h3>Classroom ${i}</h3>
-                <p>Subject: <span id="subject-${i}">Waiting for data</span></p>
-                <p>Faculty: <span id="faculty-${i}">--</span></p>
-                <p>Status: <span id="status-${i}">OFFLINE</span></p>
-                <p>Next class: <span id="next-${i}">--</span></p>
-                <p>Time remaining: <span id="time-${i}">--</span></p>
-                <button onclick="viewClassroom(${i})">View</button>
+    for (let room = 1; room <= TOTAL_ROOMS; room++) {
+        container.insertAdjacentHTML("beforeend", `
+            <div class="classroom-card" id="room-${room}">
+                <h3>Classroom ${room}</h3>
+                <p>Subject: <span id="subject-${room}">Waiting for data</span></p>
+                <p>Faculty: <span id="faculty-${room}">--</span></p>
+                <p>Status: <span id="status-${room}">OFFLINE</span></p>
+                <p>Period: <span id="period-${room}">--</span></p>
+                <p>Time remaining: <span id="time-${room}">--</span></p>
+                <hr>
+                <p>Next subject: <span id="next-${room}">--</span></p>
+                <p>Next faculty: <span id="next-faculty-${room}">--</span></p>
+                <p>Next period: <span id="next-period-${room}">--</span></p>
+                <button onclick="viewClassroom(${room})">View details</button>
             </div>
-        `;
+        `);
     }
 
     updateStatistics();
 }
 
-// Populate classroom selector
-function populateRoomSelector() {
-    const selector = document.getElementById("roomSelect");
-    if (!selector) return;
-
-    selector.innerHTML = "";
-
-    for (let i = 1; i <= TOTAL_ROOMS; i++) {
-        selector.innerHTML += `<option value="${i}">Classroom ${i}</option>`;
-    }
-}
-
-// Connect to MQTT broker
 function connectMQTT() {
     if (typeof mqtt === "undefined") {
-        console.error("MQTT library not loaded.");
+        console.error("MQTT library is not loaded.");
         return;
     }
 
     mqttClient = mqtt.connect(BROKER_URL, {
-        clientId: "principal_dashboard_" + Math.random().toString(16).slice(2, 10),
+        clientId: "principal_dashboard_" +
+            Math.random().toString(16).slice(2, 10),
         clean: true,
         reconnectPeriod: 3000,
         connectTimeout: 10000
@@ -75,9 +55,9 @@ function connectMQTT() {
 
         mqttClient.subscribe(STATUS_TOPIC, error => {
             if (error) {
-                console.error("Subscription failed:", error);
+                console.error("MQTT subscription error:", error);
             } else {
-                console.log("Subscribed to classroom status topics");
+                console.log("Receiving automatic classroom updates");
             }
         });
     });
@@ -89,13 +69,13 @@ function connectMQTT() {
 
             if (!match) return;
 
-            const roomNumber = Number(match[1]);
+            const room = Number(match[1]);
 
-            if (roomNumber < 1 || roomNumber > TOTAL_ROOMS) return;
+            if (room < 1 || room > TOTAL_ROOMS) return;
 
-            updateClassroom(roomNumber, data);
+            updateClassroom(room, data);
         } catch (error) {
-            console.error("Invalid MQTT message:", error);
+            console.error("Invalid classroom message:", error);
         }
     });
 
@@ -104,73 +84,87 @@ function connectMQTT() {
     });
 
     mqttClient.on("offline", () => {
-        console.log("MQTT client offline");
-    });
-
-    mqttClient.on("reconnect", () => {
-        console.log("Trying to reconnect to MQTT...");
+        console.log("MQTT disconnected");
     });
 }
 
-// Receive and display ESP32 data
 function updateClassroom(room, data) {
-    const oldStatus = previousStatus[room];
+    const oldClass = previousClass[room];
+    const newClass = data.currentClass || "No active class";
+    const status = data.status || "UNKNOWN";
 
     classroomData[room] = data;
     receivedAt[room] = Date.now();
 
-    const subject = data.currentClass || "No active class";
-    const faculty = data.faculty || "--";
-    const status = data.status || "UNKNOWN";
-    const nextClass = data.nextClass || "--";
+    setText(`subject-${room}`, newClass);
+    setText(`faculty-${room}`, data.faculty || "--");
+    setText(`status-${room}`, status);
 
-    const subjectElement = document.getElementById(`subject-${room}`);
-    const facultyElement = document.getElementById(`faculty-${room}`);
-    const statusElement = document.getElementById(`status-${room}`);
-    const nextElement = document.getElementById(`next-${room}`);
+    setText(
+        `period-${room}`,
+        data.startTime && data.endTime
+            ? `${data.startTime} - ${data.endTime}`
+            : "--"
+    );
 
-    if (subjectElement) subjectElement.textContent = subject;
-    if (facultyElement) facultyElement.textContent = faculty;
-    if (statusElement) statusElement.textContent = status;
-    if (nextElement) nextElement.textContent = nextClass;
+    setText(`next-${room}`, data.nextClass || "--");
+    setText(`next-faculty-${room}`, data.nextFaculty || "--");
 
-    previousStatus[room] = status;
+    setText(
+        `next-period-${room}`,
+        data.nextStartTime && data.nextEndTime
+            ? `${data.nextStartTime} - ${data.nextEndTime}`
+            : "--"
+    );
 
-    if (status === "COMPLETED" && oldStatus !== "COMPLETED") {
-        showNotification(`Class completed in Classroom ${room}`);
+    // Alert when a running period ends or changes
+    if (
+        oldClass &&
+        oldClass !== newClass &&
+        oldClass !== "No active class" &&
+        oldClass !== "BREAK" &&
+        (status === "ACTIVE" || status === "BREAK" || status === "COMPLETED")
+    ) {
+        showNotification(`Period ended in Classroom ${room}: ${oldClass}`);
     }
+
+    previousClass[room] = newClass;
 
     updateCountdowns();
     updateStatistics();
 }
 
-// Countdown display
+function setText(id, value) {
+    const element = document.getElementById(id);
+    if (element) element.textContent = value;
+}
+
 function updateCountdowns() {
     for (let room = 1; room <= TOTAL_ROOMS; room++) {
         const data = classroomData[room];
-        const element = document.getElementById(`time-${room}`);
-
-        if (!data || !element) continue;
+        if (!data) continue;
 
         let seconds = Number(data.remainingSeconds || 0);
 
-        // Estimate countdown between ESP32 updates
         if (receivedAt[room] && seconds > 0) {
-            const elapsed = Math.floor((Date.now() - receivedAt[room]) / 1000);
+            const elapsed = Math.floor(
+                (Date.now() - receivedAt[room]) / 1000
+            );
             seconds = Math.max(0, seconds - elapsed);
         }
 
         const minutes = Math.floor(seconds / 60);
         const remaining = seconds % 60;
 
-        element.textContent =
-            `${String(minutes).padStart(2, "0")}:${String(remaining).padStart(2, "0")}`;
+        setText(
+            `time-${room}`,
+            `${String(minutes).padStart(2, "0")}:${String(remaining).padStart(2, "0")}`
+        );
     }
 }
 
 setInterval(updateCountdowns, 1000);
 
-// Dashboard statistics
 function updateStatistics() {
     let active = 0;
     let upcoming = 0;
@@ -190,112 +184,67 @@ function updateStatistics() {
         }
     }
 
-    const totalElement = document.getElementById("totalRooms");
-    const activeElement = document.getElementById("activeClasses");
-    const availableElement = document.getElementById("availableRooms");
-    const alertElement = document.getElementById("upcomingAlerts");
-
-    if (totalElement) totalElement.textContent = TOTAL_ROOMS;
-    if (activeElement) activeElement.textContent = active;
-    if (availableElement) availableElement.textContent = TOTAL_ROOMS - active;
-    if (alertElement) alertElement.textContent = upcoming;
+    setText("totalRooms", TOTAL_ROOMS);
+    setText("activeClasses", active);
+    setText("availableRooms", TOTAL_ROOMS - active);
+    setText("upcomingAlerts", upcoming);
 }
 
-// Assign timetable from website to ESP32
-function assignTimetable() {
-    if (!mqttClient || !mqttClient.connected) {
-        alert("MQTT is not connected. Please wait and try again.");
-        return;
-    }
-
-    const room = document.getElementById("roomSelect")?.value;
-    const subject = document.getElementById("subjectInput")?.value.trim();
-    const faculty = document.getElementById("facultyInput")?.value.trim();
-    const startTime = document.getElementById("startTime")?.value;
-    const endTime = document.getElementById("endTime")?.value;
-
-    if (!room || !subject || !faculty || !startTime || !endTime) {
-        alert("Please fill in all timetable details.");
-        return;
-    }
-
-    if (endTime <= startTime) {
-        alert("End time must be later than start time.");
-        return;
-    }
-
-    const payload = {
-        command: "ASSIGN_TIMETABLE",
-        classroom: `Classroom ${room}`,
-        roomNumber: Number(room),
-        subject: subject,
-        faculty: faculty,
-        startTime: startTime,
-        endTime: endTime
-    };
-
-    const topic = COMMAND_TOPIC + room;
-
-    mqttClient.publish(
-        topic,
-        JSON.stringify(payload),
-        { qos: 0, retain: false },
-        error => {
-            if (error) {
-                alert("Unable to send timetable.");
-                console.error(error);
-            } else {
-                alert(`Timetable sent to Classroom ${room}.`);
-            }
-        }
-    );
-}
-
-// Notifications
 function showNotification(message) {
     const container = document.getElementById("alert-container");
-    if (!container) return;
 
-    const alertItem = document.createElement("div");
-    alertItem.className = "alert-item";
-    alertItem.textContent = message;
-    container.prepend(alertItem);
+    if (container) {
+        const item = document.createElement("div");
+        item.className = "alert-item";
+        item.textContent = message;
+        container.prepend(item);
+    }
 
-    // Browser notification, if permission is granted
-    if ("Notification" in window && Notification.permission === "granted") {
-        new Notification("Smart Classroom Alert", { body: message });
+    if (
+        "Notification" in window &&
+        Notification.permission === "granted"
+    ) {
+        new Notification("Smart Classroom Alert", {
+            body: message
+        });
     }
 }
 
 function testAlert() {
-    showNotification("This is a test alert from the Principal Dashboard.");
+    showNotification("Test alert from Principal Dashboard.");
 }
 
 function viewClassroom(room) {
     const data = classroomData[room];
 
     if (!data) {
-        alert(`No data received from Classroom ${room} yet.`);
+        alert(`No data received from Classroom ${room}.`);
         return;
     }
 
     alert(
-        `Classroom ${room}\n` +
-        `Subject: ${data.currentClass || "No active class"}\n` +
-        `Faculty: ${data.faculty || "--"}\n` +
-        `Status: ${data.status || "--"}\n` +
-        `Next class: ${data.nextClass || "--"}`
+        `CLASSROOM ${room}\n\n` +
+        `Subject: ${data.currentClass}\n` +
+        `Faculty: ${data.faculty}\n` +
+        `Status: ${data.status}\n` +
+        `Period: ${data.startTime} - ${data.endTime}\n` +
+        `Remaining: ${data.remainingSeconds} seconds\n\n` +
+        `Next subject: ${data.nextClass}\n` +
+        `Next faculty: ${data.nextFaculty}\n` +
+        `Next period: ${data.nextStartTime} - ${data.nextEndTime}`
     );
 }
 
-// Start dashboard
 document.addEventListener("DOMContentLoaded", () => {
     createClassroomCards();
-    populateRoomSelector();
     connectMQTT();
 
-    if ("Notification" in window && Notification.permission === "default") {
+    if (
+        "Notification" in window &&
+        Notification.permission === "default"
+    ) {
         Notification.requestPermission();
     }
 });
+
 
