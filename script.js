@@ -1,427 +1,310 @@
-
+// ==========================================
+ // SMART CLASSROOM - LIVE MQTT DASHBOARD
+ // 10 CLASSROOMS
  // ==========================================
- // SMART CLASSROOM AUTOMATIC MANAGEMENT
- // 15-SECOND DEMO VERSION
- // ==========================================
 
-// DEMO SETTINGS
-const PERIOD_DURATION = 20;
-const TOTAL_PERIODS = 5;
+const TOTAL_ROOMS = 10;
 
-// SAMPLE SUBJECTS FOR 10 CLASSROOMS
-const subjectsByRoom = [
-    ["Mathematics", "Digital Electronics", "Signals & Systems", "Microcontrollers", "Communication Systems"],
-    ["Python Programming", "Mathematics", "Analog Electronics", "Computer Networks", "VLSI Design"],
-    ["Control Systems", "Microprocessors", "Mathematics", "Digital Electronics", "Embedded Systems"],
-    ["Communication Systems", "Signals & Systems", "Python Programming", "Mathematics", "Analog Electronics"],
-    ["VLSI Design", "Control Systems", "Microcontrollers", "Computer Networks", "Mathematics"],
-    ["Analog Electronics", "Embedded Systems", "Digital Electronics", "Signals & Systems", "Python Programming"],
-    ["Computer Networks", "VLSI Design", "Mathematics", "Control Systems", "Microprocessors"],
-    ["Microcontrollers", "Communication Systems", "Embedded Systems", "Analog Electronics", "Digital Electronics"],
-    ["Signals & Systems", "Python Programming", "Computer Networks", "VLSI Design", "Control Systems"],
-    ["Microprocessors", "Mathematics", "Communication Systems", "Embedded Systems", "Microcontrollers"]
-];
+// Use the same broker as the ESP32
+const mqttBroker = "wss://broker.hivemq.com:8884/mqtt";
 
-// SAMPLE FACULTY NAMES
-const facultyNames = [
-    "Dr. Anil Kumar",
-    "Prof. Meera Rao",
-    "Dr. Rajesh Patil",
-    "Prof. Kavya Shetty",
-    "Dr. Suresh Naik",
-    "Prof. Divya Kulkarni",
-    "Dr. Manjunath Hegde",
-    "Prof. Priya Sharma",
-    "Dr. Arjun Rao",
-    "Prof. Sneha Patil"
-];
+// MQTT topic shared with Laptop 1
+const classroomTopic = "smartclassroom/demo/classroom/+";
 
-// DEMO START TIME
-const demoStartTime = Date.now();
+// Store live classroom information
+const classroomData = {};
 
-// CREATE PERIODS AUTOMATICALLY
-const periods = [];
+// MQTT connection
+const mqttClient = mqtt.connect(mqttBroker, {
+    reconnectPeriod: 3000,
+    connectTimeout: 10000,
+    clientId: "principal-dashboard-" +
+        Math.random().toString(16).slice(2, 10)
+});
 
-for (let i = 0; i < TOTAL_PERIODS; i++) {
-    periods.push({
-        number: i + 1,
-        startSeconds: i * PERIOD_DURATION,
-        endSeconds: (i + 1) * PERIOD_DURATION
-    });
+// HTML safety
+function safeText(value) {
+    return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
 }
 
-// CREATE 10 CLASSROOMS
-const classrooms = [];
-
-for (let i = 0; i < 10; i++) {
-
-    const timetable = periods.map((period, j) => ({
-        ...period,
-        subject: subjectsByRoom[i][j],
-        faculty: facultyNames[(i + j) % facultyNames.length]
-    }));
-
-    classrooms.push({
-        id: i + 1,
-        name: `Classroom ${101 + i}`,
-        timetable
-    });
-}
-
-// ALERT TRACKING
-const classroomAlertStatus = {};
-
-// FORMAT COUNTDOWN
+// Format remaining time
 function formatCountdown(seconds) {
-
     seconds = Math.max(0, Math.floor(seconds));
 
-    const hours = Math.floor(seconds / 3600);
-    const mins = Math.floor((seconds % 3600) / 60);
+    const minutes = Math.floor(seconds / 60);
     const secs = seconds % 60;
 
     return (
-        String(hours).padStart(2, "0") + ":" +
-        String(mins).padStart(2, "0") + ":" +
+        String(minutes).padStart(2, "0") +
+        ":" +
         String(secs).padStart(2, "0")
     );
 }
 
-// FORMAT DEMO CLOCK TIME
-function formatDemoTime(offsetSeconds) {
-
-    const date = new Date(
-        demoStartTime + offsetSeconds * 1000
-    );
-
-    return date.toLocaleTimeString("en-IN", {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: false
-    });
-}
-
-// ADD CLASSROOM ALERT
-function addClassroomAlert(room, message, type, alertKey) {
-
-    const alertContainer =
-        document.getElementById("alert-container");
-
-    if (!alertContainer) return;
-
-    if (classroomAlertStatus[alertKey]) return;
-
-    classroomAlertStatus[alertKey] = true;
-
-    const oldMessage = alertContainer.querySelector("p");
-
-    if (oldMessage) {
-        oldMessage.remove();
-    }
-
-    const alertItem = document.createElement("div");
-
-    alertItem.className = `alert-item ${type}`;
-    alertItem.textContent = `${room.name}: ${message}`;
-
-    alertContainer.prepend(alertItem);
-
-    // PLAY ALERT SOUND
-    const audio = new Audio(
-        "https://actions.google.com/sounds/v1/alarms/beep_short.ogg"
-    );
-
-    audio.play().catch(error => {
-        console.log("Sound playback blocked:", error);
-    });
-}
-
-// FIND CURRENT OR NEXT PERIOD
-function getRoomState(room, elapsedSeconds) {
-
-    for (let i = 0; i < room.timetable.length; i++) {
-
-        const period = room.timetable[i];
-
-        // ONGOING PERIOD
-        if (
-            elapsedSeconds >= period.startSeconds &&
-            elapsedSeconds < period.endSeconds
-        ) {
-
-            return {
-                period,
-                status: "Ongoing",
-                remainingSeconds:
-                    period.endSeconds - elapsedSeconds,
-                active: true
-            };
-        }
-
-        // UPCOMING PERIOD
-        if (elapsedSeconds < period.startSeconds) {
-
-            return {
-                period,
-                status: "Scheduled",
-                remainingSeconds:
-                    period.startSeconds - elapsedSeconds,
-                active: false
-            };
-        }
-    }
-
-    // ALL PERIODS COMPLETED
-    return {
-        period: room.timetable[room.timetable.length - 1],
-        status: "Completed",
-        remainingSeconds: 0,
-        active: false
-    };
-}
-
-// DISPLAY ALL CLASSROOMS
-function displayClassrooms() {
-
+// Create initial classroom cards
+function initializeClassrooms() {
     const container =
         document.getElementById("classroom-container");
 
     if (!container) {
-        console.error("Classroom container not found!");
+        console.error("Classroom container not found");
         return;
     }
 
     container.innerHTML = "";
 
-    const elapsedSeconds =
-        (Date.now() - demoStartTime) / 1000;
-
-    let activeCount = 0;
-    let upcomingAlertCount = 0;
-
-    classrooms.forEach(room => {
-
-        const state = getRoomState(room, elapsedSeconds);
-        const period = state.period;
-
-        const remaining = formatCountdown(
-            state.remainingSeconds
-        );
-
-        if (state.active) {
-            activeCount++;
-        }
-
-        // UPCOMING ALERT COUNT
-        if (
-            state.active &&
-            state.remainingSeconds > 2 &&
-            state.remainingSeconds <= 10
-        ) {
-            upcomingAlertCount++;
-        }
-
-        // CHECK EACH PERIOD FOR AUTOMATIC ALERTS
-        room.timetable.forEach(p => {
-
-            const timeLeft =
-                p.endSeconds - elapsedSeconds;
-
-            // 10-SECOND WARNING
-            if (
-                timeLeft <= 10 &&
-                timeLeft > 2
-            ) {
-                addClassroomAlert(
-                    room,
-                    `Period ${p.number} ends in 10 seconds!`,
-                    "warning",
-                    `${room.id}-${p.number}-10sec`
-                );
-            }
-
-            // 2-SECOND WARNING
-            if (
-                timeLeft <= 2 &&
-                timeLeft > 0
-            ) {
-                addClassroomAlert(
-                    room,
-                    `Period ${p.number} ends in 2 seconds!`,
-                    "danger",
-                    `${room.id}-${p.number}-2sec`
-                );
-            }
-
-            // CLASS ENDED ALERT
-            if (timeLeft <= 0) {
-                addClassroomAlert(
-                    room,
-                    `Period ${p.number} has ended!`,
-                    "success",
-                    `${room.id}-${p.number}-ended`
-                );
-            }
-        });
-
-        // DISPLAY CLASSROOM CARD
+    for (let i = 1; i <= TOTAL_ROOMS; i++) {
         const card = document.createElement("div");
 
         card.className = "classroom-card";
+        card.id = "room-card-" + i;
 
         card.innerHTML = `
             <div class="room-header">
-                <h3>${room.name}</h3>
-                <span class="status">${state.status}</span>
+                <h3>Classroom ${i}</h3>
+                <span class="status">Waiting</span>
             </div>
 
             <div class="room-details">
-
-                <p><strong>Subject:</strong>
-                    ${period.subject}
-                </p>
-
-                <p><strong>Faculty:</strong>
-                    ${period.faculty}
-                </p>
-
-                <p><strong>Period:</strong>
-                    ${period.number}
-                </p>
-
-                <p><strong>Start:</strong>
-                    ${formatDemoTime(period.startSeconds)}
-                </p>
-
-                <p><strong>End:</strong>
-                    ${formatDemoTime(period.endSeconds)}
-                </p>
-
+                <p><strong>Subject:</strong> Waiting for data</p>
+                <p><strong>Next Subject:</strong> --</p>
+                <p><strong>Faculty:</strong> --</p>
                 <p><strong>Remaining:</strong>
-                    <span class="countdown">${remaining}</span>
+                    <span class="countdown">--:--</span>
                 </p>
-
+                <p><strong>Connection:</strong> Waiting</p>
             </div>
-
-            <button onclick="viewClassroom(${room.id})">
-                View Classroom
-            </button>
         `;
 
         container.appendChild(card);
-    });
-
-    // UPDATE DASHBOARD STATISTICS
-    const totalRooms = document.getElementById("totalRooms");
-    const activeClasses = document.getElementById("activeClasses");
-    const availableRooms = document.getElementById("availableRooms");
-    const upcomingAlerts = document.getElementById("upcomingAlerts");
-
-    if (totalRooms) {
-        totalRooms.textContent = classrooms.length;
     }
 
-    if (activeClasses) {
-        activeClasses.textContent = activeCount;
-    }
-
-    if (availableRooms) {
-        availableRooms.textContent =
-            classrooms.length - activeCount;
-    }
-
-    if (upcomingAlerts) {
-        upcomingAlerts.textContent = upcomingAlertCount;
-    }
+    updateStatistics();
 }
 
-// VIEW CLASSROOM DETAILS
-function viewClassroom(id) {
-
-    const room = classrooms.find(r => r.id === id);
-
-    if (!room) return;
-
-    const elapsedSeconds =
-        (Date.now() - demoStartTime) / 1000;
-
-    const state = getRoomState(room, elapsedSeconds);
-    const period = state.period;
-
-    alert(
-        "Classroom: " + room.name +
-        "\nSubject: " + period.subject +
-        "\nFaculty: " + period.faculty +
-        "\nPeriod: " + period.number +
-        "\nStatus: " + state.status +
-        "\nStart: " + formatDemoTime(period.startSeconds) +
-        "\nEnd: " + formatDemoTime(period.endSeconds) +
-        "\nRemaining: " + formatCountdown(state.remainingSeconds)
-    );
-}
-
-// TEST ALERT BUTTON
-function testAlert() {
-
-    const room = classrooms[0];
-
-    addClassroomAlert(
-        room,
-        "TEST ALERT - System working!",
-        "warning",
-        "test-" + Date.now()
-    );
-}
-
-// AUTOMATIC TIMETABLE
-function assignTimetable() {
-    alert("The timetable is managed automatically by the system.");
-}
-
-// INITIALIZE SYSTEM
-displayClassrooms();
-
-// UPDATE EVERY SECOND
-setInterval(displayClassrooms, 1000);
-// ======================================
-// MQTT CONNECTION - PRINCIPAL DASHBOARD
-// ======================================
-
-const mqttBroker = "wss://broker.hivemq.com:8884/mqtt";
-const classroomTopic = "smartclassroom/demo/classroom1";
-
-const mqttClient = mqtt.connect(mqttBroker);
-
+// Receive MQTT connection
 mqttClient.on("connect", function () {
-    console.log("Principal Dashboard connected to MQTT!");
+    console.log("Principal Dashboard connected to HiveMQ");
 
-    mqttClient.subscribe(classroomTopic, function (err) {
-        if (err) {
-            console.error("MQTT subscription failed:", err);
+    mqttClient.subscribe(classroomTopic, function (error) {
+        if (error) {
+            console.error("Subscription failed:", error);
         } else {
-            console.log("Subscribed to Classroom 1");
+            console.log("Subscribed to all 10 classroom topics");
         }
     });
 });
 
+// Receive classroom information
 mqttClient.on("message", function (topic, message) {
+
     try {
         const data = JSON.parse(message.toString());
 
-        console.log("LIVE CLASSROOM DATA:", data);
+        // Find classroom number from MQTT topic
+        const match = topic.match(/classroom(\d+)$/);
 
-        console.log("Classroom:", data.classroom);
-        console.log("Current Class:", data.currentClass);
-        console.log("Next Class:", data.nextClass);
-        console.log("Status:", data.status);
-        console.log("Remaining Time:", data.remainingSeconds);
+        if (!match) return;
+
+        const roomNumber = Number(match[1]);
+
+        if (roomNumber < 1 || roomNumber > TOTAL_ROOMS) {
+            return;
+        }
+
+        // Save latest classroom information
+        classroomData[roomNumber] = {
+            ...data,
+            receivedAt: Date.now()
+        };
+
+        console.log(
+            "LIVE DATA RECEIVED:",
+            roomNumber,
+            data
+        );
+
+        displayClassroom(roomNumber);
+        updateStatistics();
 
     } catch (error) {
         console.error("MQTT data error:", error);
     }
 });
 
+// Display one classroom
+function displayClassroom(roomNumber) {
+
+    const data = classroomData[roomNumber];
+
+    if (!data) return;
+
+    const card = document.getElementById(
+        "room-card-" + roomNumber
+    );
+
+    if (!card) return;
+
+    const status = String(data.status || "UNKNOWN").toUpperCase();
+
+    const elapsed =
+        (Date.now() - data.receivedAt) / 1000;
+
+    const remaining = Math.max(
+        0,
+        Number(data.remainingSeconds || 0) - elapsed
+    );
+
+    const subject =
+        data.currentClass || data.subject || "No Class";
+
+    const nextSubject =
+        data.nextClass || data.nextSubject || "--";
+
+    const faculty = data.faculty || "Not provided";
+
+    card.innerHTML = `
+        <div class="room-header">
+            <h3>${safeText(data.classroom || "Classroom " + roomNumber)}</h3>
+            <span class="status">${safeText(status)}</span>
+        </div>
+
+        <div class="room-details">
+            <p><strong>Subject:</strong>
+                ${safeText(subject)}
+            </p>
+
+            <p><strong>Next Subject:</strong>
+                ${safeText(nextSubject)}
+            </p>
+
+            <p><strong>Faculty:</strong>
+                ${safeText(faculty)}
+            </p>
+
+            <p><strong>Remaining:</strong>
+                <span class="countdown">
+                    ${formatCountdown(remaining)}
+                </span>
+            </p>
+
+            <p><strong>Connection:</strong>
+                Connected
+            </p>
+        </div>
+
+        <button onclick="viewClassroom(${roomNumber})">
+            View Classroom
+        </button>
+    `;
+}
+
+// Update dashboard statistics
+function updateStatistics() {
+
+    let activeCount = 0;
+    let alertCount = 0;
+
+    for (let i = 1; i <= TOTAL_ROOMS; i++) {
+
+        const data = classroomData[i];
+
+        if (!data) continue;
+
+        const status = String(data.status || "").toUpperCase();
+
+        if (status === "ACTIVE" || status === "ONGOING") {
+            activeCount++;
+        }
+
+        const elapsed =
+            (Date.now() - data.receivedAt) / 1000;
+
+        const remaining =
+            Number(data.remainingSeconds || 0) - elapsed;
+
+        if (remaining > 0 && remaining <= 10) {
+            alertCount++;
+        }
+    }
+
+    document.getElementById("totalRooms").textContent =
+        TOTAL_ROOMS;
+
+    document.getElementById("activeClasses").textContent =
+        activeCount;
+
+    document.getElementById("availableRooms").textContent =
+        TOTAL_ROOMS - activeCount;
+
+    document.getElementById("upcomingAlerts").textContent =
+        alertCount;
+}
+
+// View classroom information
+function viewClassroom(roomNumber) {
+
+    const data = classroomData[roomNumber];
+
+    if (!data) {
+        alert("Waiting for Classroom " + roomNumber + " data.");
+        return;
+    }
+
+    const elapsed =
+        (Date.now() - data.receivedAt) / 1000;
+
+    const remaining = Math.max(
+        0,
+        Number(data.remainingSeconds || 0) - elapsed
+    );
+
+    alert(
+        "Classroom: " + data.classroom +
+        "\nSubject: " + (data.currentClass || data.subject || "--") +
+        "\nNext Subject: " + (data.nextClass || "--") +
+        "\nFaculty: " + (data.faculty || "--") +
+        "\nStatus: " + data.status +
+        "\nRemaining: " + formatCountdown(remaining)
+    );
+}
+
+// Test alert
+function testAlert() {
+    alert("Smart Classroom Dashboard is working!");
+}
+
+// Timetable management
+function assignTimetable() {
+    alert("Timetable is managed by the ESP32 classroom system.");
+}
+
+// MQTT connection errors
 mqttClient.on("error", function (error) {
-    console.error("MQTT connection error:", error);
+    console.error("MQTT error:", error);
 });
+
+mqttClient.on("offline", function () {
+    console.log("MQTT offline. Trying to reconnect...");
+});
+
+// Refresh countdown every second
+setInterval(function () {
+
+    for (let i = 1; i <= TOTAL_ROOMS; i++) {
+        displayClassroom(i);
+    }
+
+    updateStatistics();
+
+}, 1000);
+
+// Start dashboard
+initializeClassrooms();
+
+console.log("Smart Classroom Dashboard initialized");
